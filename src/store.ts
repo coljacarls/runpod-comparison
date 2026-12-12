@@ -42,7 +42,10 @@ export function validate(input: unknown): AppData {
     }
     return {
       id: r.id, podId: r.podId, images: Math.round(r.images), chunkSize: Math.round(r.chunkSize),
-      durationSec: r.durationSec, note: r.note ? String(r.note) : undefined,
+      durationSec: r.durationSec,
+      startTime: typeof r.startTime === 'string' ? r.startTime : undefined,
+      endTime: typeof r.endTime === 'string' ? r.endTime : undefined,
+      note: r.note ? String(r.note) : undefined,
       createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
     };
   });

@@ -66,3 +66,11 @@ td { font-variant-numeric: tabular-nums; }
   .bar-row { grid-template-columns: 1fr auto; }
   .bar-track { grid-column: 1 / -1; grid-row: 2; }
 }
+fieldset.duration { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; flex: 2 1 230px; min-width: 0; }
+.seg { display: inline-flex; gap: .2rem; font-size: .82rem; }
+.seg label { flex-direction: row; align-items: center; gap: .3rem; min-width: 0; flex: 0 0 auto; margin-right: .6rem; cursor: pointer; }
+.seg input { width: auto; margin: 0; }
+.clock { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .85rem; }
+.clock[hidden], [data-mode][hidden] { display: none; }
+.calc-duration { color: var(--muted); font-size: .78rem; min-height: 1em; }
+.block { display: block; font-size: .75rem; }

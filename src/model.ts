@@ -12,6 +12,9 @@ export interface Run {
   chunkSize: number;
   /** Dauer in Sekunden */
   durationSec: number;
+  /** Optional: Start-/End-Uhrzeit (hh:mm), falls die Dauer daraus berechnet wurde */
+  startTime?: string;
+  endTime?: string;
   note?: string;
   createdAt: string;
 }

@@ -1,7 +1,7 @@
 import './style.css';
 import type { AppData, Pod, Run } from './model';
 import { load, save, newId, validate } from './store';
-import { compare, costPerImage, formatDuration, parseDuration, runCost } from './calc';
+import { compare, costPerImage, durationFromTimes, formatDuration, parseDuration, runCost } from './calc';
 
 let data: AppData = load();
 
@@ -99,21 +99,71 @@ $<HTMLUListElement>('#pod-list').addEventListener('click', (e) => {
 
 /* ---------- Läufe ---------- */
 
+type TimeMode = 'duration' | 'clock';
+const field = (n: string) => runForm.elements.namedItem(n) as HTMLInputElement;
+
+function timeMode(): TimeMode {
+  return (runForm.querySelector<HTMLInputElement>('input[name=timeMode]:checked')?.value ?? 'duration') as TimeMode;
+}
+
+function setTimeMode(mode: TimeMode) {
+  runForm.querySelector<HTMLInputElement>(`input[name=timeMode][value=${mode}]`)!.checked = true;
+  runForm.querySelectorAll<HTMLElement>('[data-mode]').forEach((el) => (el.hidden = el.dataset.mode !== mode));
+  field('duration').required = mode === 'duration';
+  field('start').required = field('end').required = mode === 'clock';
+  updateDurationPreview();
+}
+
+/** Ermittelt die Dauer je nach Modus; null = ungültig */
+function currentDuration(): { sec: number | null; startTime?: string; endTime?: string } {
+  if (timeMode() === 'clock') {
+    const startTime = field('start').value;
+    const endTime = field('end').value;
+    return { sec: durationFromTimes(startTime, endTime), startTime, endTime };
+  }
+  return { sec: parseDuration(field('duration').value) };
+}
+
+function updateDurationPreview() {
+  const out = runForm.querySelector<HTMLElement>('.calc-duration')!;
+  const mode = timeMode();
+  const filled = mode === 'clock' ? field('start').value && field('end').value : field('duration').value.trim();
+  if (!filled) { out.textContent = ''; return; }
+  const { sec, startTime, endTime } = currentDuration();
+  if (sec === null) { out.textContent = 'Ungültige Angabe'; return; }
+  const overnight = mode === 'clock' && endTime! < startTime! ? ' (über Mitternacht)' : '';
+  out.textContent = `= ${formatDuration(sec)} h${overnight}`;
+}
+
+runForm.querySelectorAll<HTMLInputElement>('input[name=timeMode]').forEach((r) =>
+  r.addEventListener('change', () => setTimeMode(timeMode())));
+for (const n of ['duration', 'start', 'end']) {
+  field(n).addEventListener('input', (e) => {
+    (e.target as HTMLInputElement).setCustomValidity('');
+    updateDurationPreview();
+  });
+}
+
 runForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = new FormData(runForm);
-  const durationInput = runForm.elements.namedItem('duration') as HTMLInputElement;
-  const durationSec = parseDuration(String(f.get('duration')));
-  if (durationSec === null) {
-    durationInput.setCustomValidity('Bitte eine gültige Dauer eingeben, z. B. 01:20:00');
-    durationInput.reportValidity();
+  const mode = timeMode();
+  const { sec, startTime, endTime } = currentDuration();
+  if (sec === null) {
+    const input = mode === 'clock' ? field('end') : field('duration');
+    input.setCustomValidity(mode === 'clock'
+      ? 'Start und Ende müssen gültige, unterschiedliche Uhrzeiten sein.'
+      : 'Bitte eine gültige Dauer eingeben, z. B. 01:20:00 oder 12:30');
+    input.reportValidity();
     return;
   }
   const values = {
     podId: String(f.get('podId')),
     images: parseInt(String(f.get('images')), 10),
     chunkSize: parseInt(String(f.get('chunk')), 10),
-    durationSec,
+    durationSec: sec,
+    startTime: mode === 'clock' ? startTime : undefined,
+    endTime: mode === 'clock' ? endTime : undefined,
     note: String(f.get('note')).trim() || undefined,
   };
   if (!podById(values.podId) || !(values.images > 0) || !(values.chunkSize > 0)) return;
@@ -125,17 +175,13 @@ runForm.addEventListener('submit', (e) => {
   } else {
     data.runs.push({ id: newId(), createdAt: new Date().toISOString(), ...values });
   }
-  // Pod und Chunk-Größe stehen lassen, damit weitere Läufe schnell erfasst sind
-  const keep = { podId: values.podId, chunk: String(values.chunkSize) };
+  // Pod, Chunk-Größe und Eingabemodus stehen lassen, damit weitere Läufe schnell erfasst sind
   resetForm(runForm, 'Lauf speichern');
-  (runForm.elements.namedItem('podId') as HTMLSelectElement).value = keep.podId;
-  (runForm.elements.namedItem('chunk') as HTMLInputElement).value = keep.chunk;
+  (runForm.elements.namedItem('podId') as HTMLSelectElement).value = values.podId;
+  field('chunk').value = String(values.chunkSize);
+  setTimeMode(mode);
   commit();
   toast('Messlauf gespeichert');
-});
-
-(runForm.elements.namedItem('duration') as HTMLInputElement).addEventListener('input', (e) => {
-  (e.target as HTMLInputElement).setCustomValidity('');
 });
 
 function editRun(run: Run) {
@@ -145,6 +191,9 @@ function editRun(run: Run) {
   el('images').value = String(run.images);
   el('chunk').value = String(run.chunkSize);
   el('duration').value = formatDuration(run.durationSec);
+  el('start').value = run.startTime ?? '';
+  el('end').value = run.endTime ?? '';
+  setTimeMode(run.startTime && run.endTime ? 'clock' : 'duration');
   el('note').value = run.note ?? '';
   setEditing(runForm, 'Änderung speichern');
   runForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -169,7 +218,7 @@ function renderRuns() {
         <td>${esc(pod.name)}</td>
         <td class="r">${num(r.images)}</td>
         <td class="r">${num(r.chunkSize)}</td>
-        <td class="r mono">${formatDuration(r.durationSec)}</td>
+        <td class="r mono" title="${r.startTime ? `${r.startTime}–${r.endTime} Uhr` : ''}">${formatDuration(r.durationSec)}${r.startTime ? `<small class="muted block">${r.startTime}–${r.endTime}</small>` : ''}</td>
         <td class="r">${usd(runCost(r, pod), 3)}</td>
         <td class="r strong">${usd(costPerImage(r, pod))}</td>
         <td class="muted">${esc(r.note ?? '')}</td>
@@ -263,7 +312,11 @@ function resetForm(form: HTMLFormElement, label: string) {
 }
 
 podForm.querySelector('[data-cancel]')!.addEventListener('click', () => resetForm(podForm, 'Pod hinzufügen'));
-runForm.querySelector('[data-cancel]')!.addEventListener('click', () => resetForm(runForm, 'Lauf speichern'));
+runForm.querySelector('[data-cancel]')!.addEventListener('click', () => {
+  const mode = timeMode();
+  resetForm(runForm, 'Lauf speichern');
+  setTimeMode(mode);
+});
 
 /* ---------- Export / Import ---------- */
 
@@ -325,3 +378,4 @@ function render() {
 }
 
 render();
+setTimeMode('duration');

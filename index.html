@@ -40,16 +40,29 @@
         <label>Pod <select name="podId" required></select></label>
         <label>Anzahl Bilder <input name="images" type="number" min="1" step="1" required inputmode="numeric" /></label>
         <label>Chunk-Größe <input name="chunk" type="number" min="1" step="1" required inputmode="numeric" /></label>
-        <label>Dauer
-          <input name="duration" required placeholder="hh:mm:ss" title="z. B. 01:20:00, 12:30, 1h 20m oder 45 (Minuten)" />
-        </label>
+        <fieldset class="duration">
+          <div class="seg" role="radiogroup" aria-label="Zeitangabe">
+            <label><input type="radio" name="timeMode" value="duration" checked /> Dauer</label>
+            <label><input type="radio" name="timeMode" value="clock" /> Start &amp; Ende</label>
+          </div>
+          <div data-mode="duration">
+            <input name="duration" placeholder="hh:mm:ss oder mm:ss" aria-label="Dauer"
+              title="z. B. 01:20:00, 12:30 (mm:ss), 1h 20m oder 45 (Minuten)" />
+          </div>
+          <div data-mode="clock" class="clock" hidden>
+            <input name="start" type="time" step="60" aria-label="Start-Uhrzeit" />
+            <span>bis</span>
+            <input name="end" type="time" step="60" aria-label="End-Uhrzeit" />
+          </div>
+          <small class="calc-duration" aria-live="polite"></small>
+        </fieldset>
         <label class="grow">Notiz <input name="note" placeholder="optional, z. B. Modell, Auflösung" /></label>
         <div class="actions">
           <button class="btn" type="submit">Lauf speichern</button>
           <button class="btn ghost" type="button" data-cancel hidden>Abbrechen</button>
         </div>
       </form>
-      <p class="hint">Dauer als <code>hh:mm:ss</code>, <code>mm:ss</code>, <code>1h 20m</code> oder als Zahl in Minuten.</p>
+      <p class="hint">Dauer als <code>hh:mm:ss</code>, <code>mm:ss</code>, <code>1h 20m</code> oder als Zahl in Minuten. Alternativ Start- und End-Uhrzeit angeben, dann wird die Dauer berechnet (auch über Mitternacht).</p>
       <div class="table-wrap"><table id="run-table"></table></div>
     </section>
 

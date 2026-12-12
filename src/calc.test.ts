@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compare, costPerImage, formatDuration, parseDuration } from './calc';
+import { compare, costPerImage, durationFromTimes, formatDuration, parseDuration } from './calc';
 import type { Pod, Run } from './model';
 
 const pod: Pod = { id: 'a', name: 'A', hourlyRate: 0.6 };
@@ -30,4 +30,12 @@ describe('Dauer', () => {
   ])('%s', (i, s) => expect(parseDuration(i)).toBe(s));
   it.each(['', 'abc', '00:00:00', '1:61', '1h x'])('ungültig: "%s"', (i) => expect(parseDuration(i)).toBeNull());
   it('formatiert', () => expect(formatDuration(4805)).toBe('01:20:05'));
+});
+
+describe('Start/Ende', () => {
+  it.each([
+    ['09:15', '10:35', 4800], ['23:30', '00:45', 4500], ['8:00', '08:01', 60],
+  ])('%s – %s', (a, b, s) => expect(durationFromTimes(a, b)).toBe(s));
+  it.each([['10:00', '10:00'], ['24:00', '01:00'], ['', '10:00'], ['10:60', '11:00']])('ungültig: %s – %s', (a, b) =>
+    expect(durationFromTimes(a, b)).toBeNull());
 });

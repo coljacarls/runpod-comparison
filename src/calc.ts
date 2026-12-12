@@ -98,6 +98,26 @@ export function parseDuration(input: string): number | null {
   return total > 0 ? total : null;
 }
 
+/** Liest eine Uhrzeit "hh:mm" (oder "h:mm") und gibt Minuten seit Mitternacht zurück. */
+export function parseClock(input: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(input.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? h * 60 + min : null;
+}
+
+/**
+ * Dauer in Sekunden aus Start- und End-Uhrzeit (hh:mm).
+ * Liegt das Ende vor dem Start, lief der Lauf über Mitternacht (+24 h).
+ */
+export function durationFromTimes(start: string, end: string): number | null {
+  const a = parseClock(start);
+  const b = parseClock(end);
+  if (a === null || b === null || a === b) return null;
+  return ((b - a + 1440) % 1440) * 60;
+}
+
 export function formatDuration(sec: number): string {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
