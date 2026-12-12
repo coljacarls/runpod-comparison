@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6d4aff" />
+  <meta name="description" content="Kosten pro generiertem Bild auf RunPod Pods vergleichen" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>RunPod Bildkosten-Vergleich</title>
+</head>
+<body>
+  <header class="topbar">
+    <h1>RunPod Bildkosten-Vergleich</h1>
+    <button id="install" class="btn ghost" hidden>App installieren</button>
+  </header>
+
+  <main>
+    <section class="card" id="pods-section">
+      <h2>Pods</h2>
+      <form id="pod-form" class="row">
+        <input type="hidden" name="id" />
+        <label>Name <input name="name" required placeholder="z. B. RTX 4090" /></label>
+        <label>Kosten pro Stunde ($)
+          <input name="rate" type="number" min="0" step="0.001" required placeholder="0.69" inputmode="decimal" />
+        </label>
+        <div class="actions">
+          <button class="btn" type="submit">Pod hinzufügen</button>
+          <button class="btn ghost" type="button" data-cancel hidden>Abbrechen</button>
+        </div>
+      </form>
+      <ul id="pod-list" class="list"></ul>
+    </section>
+
+    <section class="card" id="runs-section">
+      <h2>Messläufe</h2>
+      <form id="run-form" class="row">
+        <input type="hidden" name="id" />
+        <label>Pod <select name="podId" required></select></label>
+        <label>Anzahl Bilder <input name="images" type="number" min="1" step="1" required inputmode="numeric" /></label>
+        <label>Chunk-Größe <input name="chunk" type="number" min="1" step="1" required inputmode="numeric" /></label>
+        <label>Dauer
+          <input name="duration" required placeholder="hh:mm:ss" title="z. B. 01:20:00, 12:30, 1h 20m oder 45 (Minuten)" />
+        </label>
+        <label class="grow">Notiz <input name="note" placeholder="optional, z. B. Modell, Auflösung" /></label>
+        <div class="actions">
+          <button class="btn" type="submit">Lauf speichern</button>
+          <button class="btn ghost" type="button" data-cancel hidden>Abbrechen</button>
+        </div>
+      </form>
+      <p class="hint">Dauer als <code>hh:mm:ss</code>, <code>mm:ss</code>, <code>1h 20m</code> oder als Zahl in Minuten.</p>
+      <div class="table-wrap"><table id="run-table"></table></div>
+    </section>
+
+    <section class="card" id="compare-section">
+      <div class="section-head">
+        <h2>Vergleich: Kosten pro Bild</h2>
+        <label class="toggle"><input type="checkbox" id="by-chunk" /> nach Chunk-Größe aufteilen</label>
+      </div>
+      <div id="compare"></div>
+    </section>
+
+    <section class="card">
+      <h2>Daten</h2>
+      <p class="hint">Alle Daten liegen nur im Local Storage dieses Browsers. Für ein Backup oder den Umzug auf ein anderes Gerät exportieren.</p>
+      <div class="actions">
+        <button class="btn ghost" id="export">Exportieren (JSON)</button>
+        <label class="btn ghost file">Importieren <input type="file" id="import" accept="application/json,.json" hidden /></label>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
